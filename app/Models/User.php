@@ -30,7 +30,8 @@ class User extends Model implements AuthenticatableContract // Implementa la int
         'name',
         'email',
         'password',
-        'profileId'
+        'profileId',
+        'profile_image'
     ];
 
     /**

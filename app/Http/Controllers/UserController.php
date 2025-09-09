@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Auth;
 use App\Exports\GenericExport;
 use Maatwebsite\Excel\Facades\Excel;
 use PDF;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\File;
 
 // Importaciones necesarias para JWT
 use Firebase\JWT\JWT;
@@ -283,4 +285,89 @@ class UserController extends Controller
             ], 500);
         }
     }
+
+    public function getImage($filename)
+    {
+        $path = storage_path('app/public/profile_images/' . $filename);
+        
+        if (!File::exists($path)) {
+            abort(404);
+        }
+
+        $file = File::get($path);
+        $type = File::mimeType($path);
+
+        return response($file, 200)->header('Content-Type', $type);
+    }
+
+    public function uploadProfileImage(Request $request, string $id){
+        
+        // 1. Validar la solicitud para asegurar que el archivo es una imagen válida.
+        $request->validate([
+            'image' => 'required|image|mimes:jpeg,png,jpg,gif|max:2048', // Límite de 2MB
+        ]);
+
+        // 2. Obtener el usuario autenticado
+        $user = User::find($id);
+
+        if (!$user) {
+            return response()->json(['message' => 'Usuario no encontrado'], 404);
+        }
+
+        if ($user->profile_image) {
+            Storage::disk('public')->delete($user->profile_image);
+        }
+
+        // 3. Almacenar la nueva imagen en el disco 'public' dentro del directorio 'profile_images'.
+        $path = $request->file('image')->store('profile_images', 'public');
+
+        // 4. Actualizar el campo 'profile_image' del usuario con la nueva ruta.
+        $user->profile_image = $path;
+        $user->save();
+
+        // 5. Devolver una respuesta exitosa con la URL de la imagen.
+        return response()->json([
+            'message' => 'Imagen de perfil cargada con éxito.',
+            'image_url' => Storage::url($path),
+        ], 200);
+    }
+
+    public function deleteProfileImage(string $id)
+    {
+        try {
+            // 1. Buscar el usuario
+            $user = User::findOrFail($id);
+
+            if (!$user) {
+                return response()->json(['message' => 'Usuario no encontrado'], 404);
+            }
+
+            // 2. Verificar si tiene imagen de perfil
+            if (!$user->profile_image) {
+                return response()->json(['message' => 'El usuario no tiene imagen de perfil'], 400);
+            }
+
+            // 3. Eliminar la imagen del storage
+            if (Storage::disk('public')->exists($user->profile_image)) {
+                Storage::disk('public')->delete($user->profile_image);
+            }
+
+            // 4. Limpiar el campo en la base de datos
+            $user->profile_image = null;
+            $user->save();
+
+            // 5. Devolver respuesta exitosa
+            return response()->json([
+                'message' => 'Imagen de perfil eliminada con éxito',
+                'user' => $user
+            ], 200);
+
+        } catch (Exception $e) {
+            return response()->json([
+                'message' => 'Hubo un error al eliminar la imagen de perfil',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
 }

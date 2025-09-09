@@ -22,6 +22,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Custom MongoDB Session Driver
+    |--------------------------------------------------------------------------
+    |
+    | This custom configuration explicitly tells Laravel how to use MongoDB
+    | for session storage, overriding any default behavior. This is crucial
+    | for resolving the 'duplicate key' error with null IDs.
+    |
+    */
+
+    'mongodb' => [
+        'driver' => 'mongodb',
+        'connection' => env('SESSION_CONNECTION', 'mongodb'),
+        'table' => env('SESSION_TABLE', 'sessions'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Session Lifetime
     |--------------------------------------------------------------------------
     |

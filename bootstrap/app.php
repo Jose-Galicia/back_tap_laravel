@@ -19,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => CheckPermission::class,
         ]);
     })
+    ->withProviders([
+        MongoDB\Laravel\MongoDBServiceProvider::class,
+    ])
     ->withExceptions(function (Exceptions $exceptions) {
         //
     })->create();
